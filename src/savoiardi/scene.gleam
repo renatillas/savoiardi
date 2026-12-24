@@ -3,8 +3,12 @@
 //// This module wraps Three.js scenes together with typed helpers for
 //// backgrounds, environment maps, and fog settings.
 
-import savoiardi/object
+import gleam/option.{type Option}
+import savoiardi/camera.{type Camera}
+import savoiardi/object.{type Object3D}
 import savoiardi/texture.{type CubeTexture, type Texture}
+import vec/vec2.{type Vec2}
+import vec/vec3.{type Vec3}
 
 /// A Three.js scene.
 pub type Scene
@@ -26,6 +30,17 @@ pub type Environment {
 pub type Fog {
   LinearFog(color: Int, near: Float, far: Float)
   ExponentialFog(color: Int, density: Float)
+}
+
+/// Where a line of sight first meets an object.
+pub type Hit {
+  Hit(
+    object: Object3D,
+    /// The place that was hit, in the space of the scene.
+    point: Vec3(Float),
+    /// Which copy was hit, for an instanced mesh.
+    instance: Option(Int),
+  )
 }
 
 /// Creates an empty scene.
@@ -153,4 +168,11 @@ pub fn clear_fog(scene: Scene) -> Scene
 
 /// Views a scene as an object so it can be used with object APIs.
 @external(javascript, "./scene.ffi.mjs", "identity")
-pub fn to_object3d(scene: Scene) -> object.Object3D
+pub fn to_object3d(scene: Scene) -> Object3D
+
+/// Finds the nearest visible object at a point of the picture.
+///
+/// The point goes from -1.0 to 1.0 in both directions: left to right, and
+/// bottom to top. The middle of the picture is `Vec2(0.0, 0.0)`.
+@external(javascript, "./scene.ffi.mjs", "pick")
+pub fn pick(scene: Scene, camera: Camera, at: Vec2(Float)) -> Result(Hit, Nil)

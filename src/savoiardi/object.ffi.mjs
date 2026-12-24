@@ -11,6 +11,10 @@ const reusableWorldPosition = new THREE.Vector3();
 const reusableWorldQuaternion = new THREE.Quaternion();
 const reusableWorldScale = new THREE.Vector3();
 const reusableWorldDirection = new THREE.Vector3();
+const reusableInstanceMatrix = new THREE.Matrix4();
+const reusableInstancePosition = new THREE.Vector3();
+const reusableInstanceRotation = new THREE.Quaternion();
+const reusableInstanceScale = new THREE.Vector3();
 
 /** @returns {THREE.Group} */
 export function createGroup() {
@@ -20,6 +24,29 @@ export function createGroup() {
 /** @param {THREE.BufferGeometry} geometry @param {THREE.Material | THREE.Material[]} material @returns {THREE.Mesh} */
 export function createMesh(geometry, material) {
   return new THREE.Mesh(geometry, material);
+}
+
+/** @param {THREE.BufferGeometry} geometry @param {THREE.Material} material @param {number} count @returns {THREE.InstancedMesh} */
+export function createInstancedMesh(geometry, material, count) {
+  return new THREE.InstancedMesh(geometry, material, Math.max(0, count));
+}
+
+/** @param {THREE.Object3D} mesh @param {number} index @param {{ x: number, y: number, z: number }} position @param {{ x: number, y: number, z: number, w: number }} rotation @param {{ x: number, y: number, z: number }} scale @returns {THREE.Object3D} */
+export function setInstance(mesh, index, position, rotation, scale) {
+  if (!mesh.isInstancedMesh || index < 0 || index >= mesh.count) return mesh;
+
+  reusableInstanceMatrix.compose(
+    reusableInstancePosition.set(position.x, position.y, position.z),
+    reusableInstanceRotation.set(rotation.x, rotation.y, rotation.z, rotation.w),
+    reusableInstanceScale.set(scale.x, scale.y, scale.z),
+  );
+  mesh.setMatrixAt(index, reusableInstanceMatrix);
+  mesh.instanceMatrix.needsUpdate = true;
+  // Three.js measures the mesh again when it next needs to know if any copy is
+  // in view or under the pointer.
+  mesh.boundingSphere = null;
+  mesh.boundingBox = null;
+  return mesh;
 }
 
 /** @param {THREE.BufferGeometry} geometry @param {THREE.Material | THREE.Material[]} material @returns {THREE.LineSegments} */
@@ -58,6 +85,9 @@ export function removeFromParent(object) {
  */
 export function disposeObject3D(object) {
   if (!object) return;
+
+  // Frees the places of the copies, which belong to the mesh itself.
+  if (object.isInstancedMesh) object.dispose();
 
   if (object.geometry) {
     object.geometry.dispose();

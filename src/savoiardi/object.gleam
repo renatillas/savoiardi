@@ -28,6 +28,30 @@ pub fn group() -> Object3D
 @external(javascript, "./object.ffi.mjs", "createMesh")
 pub fn mesh(geometry: Geometry, material: Material) -> Object3D
 
+/// Creates one object that draws the same mesh `count` times.
+///
+/// The graphics card gets all the copies at once, so thousands of them cost
+/// little more than one. They start on top of each other: place each with
+/// `set_instance`.
+@external(javascript, "./object.ffi.mjs", "createInstancedMesh")
+pub fn instanced_mesh(
+  geometry: Geometry,
+  material: Material,
+  count count: Int,
+) -> Object3D
+
+/// Places one copy of an instanced mesh, measured from the mesh itself.
+///
+/// The first copy has index 0. Nothing happens if there is no such copy.
+@external(javascript, "./object.ffi.mjs", "setInstance")
+pub fn set_instance(
+  mesh: Object3D,
+  index: Int,
+  position position: Vec3(Float),
+  rotation rotation: Quaternion,
+  scale scale: Vec3(Float),
+) -> Object3D
+
 /// Creates a line segments object from geometry and material.
 @external(javascript, "./object.ffi.mjs", "createLineSegments")
 pub fn line_segments(geometry: Geometry, material: Material) -> Object3D

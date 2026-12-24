@@ -243,14 +243,21 @@ pub fn set_wrap_t(texture: Texture, wrapping: Wrapping) -> Texture {
 fn set_wrap_t_ffi(texture: Texture, wrapping: Int) -> Texture
 
 /// Sets both wrapping modes of a texture.
-pub fn set_wrap(texture: Texture, wrap_s: Wrapping, wrap_t: Wrapping) -> Texture {
+pub fn set_wrap(
+  texture: Texture,
+  wrap_s: Wrapping,
+  wrap_t: Wrapping,
+) -> Texture {
   set_wrap_s(texture, wrap_s)
   set_wrap_t(texture, wrap_t)
   texture
 }
 
 /// Sets the magnification filter of a texture.
-pub fn set_mag_filter(texture: Texture, filter: MagnificationFilter) -> Texture {
+pub fn set_mag_filter(
+  texture: Texture,
+  filter: MagnificationFilter,
+) -> Texture {
   set_mag_filter_ffi(texture, magnification_filter_to_int(filter))
   texture
 }

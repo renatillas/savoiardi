@@ -2,6 +2,7 @@ import gleam/list
 import gleam/option
 import gleam/result
 import gleeunit
+import quaternion
 import savoiardi/camera
 import savoiardi/geometry
 import savoiardi/light
@@ -322,4 +323,93 @@ pub fn material_scene_surface_test() {
   let _ = normal
   let _ = matcap
   let _ = scene
+}
+
+fn cube() -> object.Object3D {
+  object.mesh(
+    geometry.box(1.0, 1.0, 1.0),
+    material.basic(material.basic_options()),
+  )
+}
+
+/// Looks along the z axis from ten units away.
+fn looking(scene: scene.Scene) -> camera.Camera {
+  let camera =
+    camera.perspective(fov: 60.0, aspect: 1.0, near: 0.1, far: 100.0)
+    |> camera.from_perspective
+  let as_object =
+    camera.to_object3d(camera)
+    |> object.set_position(vec3.Vec3(0.0, 0.0, 10.0))
+  let _ = object.add_child(scene.to_object3d(scene), as_object)
+  camera
+}
+
+const middle = vec2.Vec2(0.0, 0.0)
+
+pub fn pick_finds_the_nearest_shown_object_test() {
+  let scene = scene.new()
+  let camera = looking(scene)
+  let assert Error(Nil) = scene.pick(scene, camera, middle)
+
+  let far = cube()
+  let near = cube() |> object.set_position(vec3.Vec3(0.0, 0.0, 3.0))
+  let group = object.group() |> object.add_child(near)
+  let root = scene.to_object3d(scene)
+  let _ = object.add_child(root, far)
+  let _ = object.add_child(root, group)
+
+  let assert Ok(scene.Hit(object: found, point:, instance: option.None)) =
+    scene.pick(scene, camera, middle)
+  let assert True = object.uuid(found) == object.uuid(near)
+  let assert vec3.Vec3(0.0, 0.0, 3.5) = point
+
+  // Hiding the parent hides the object too.
+  let _ = object.set_visible(group, False)
+  let assert Ok(scene.Hit(object: found, ..)) =
+    scene.pick(scene, camera, middle)
+  let assert True = object.uuid(found) == object.uuid(far)
+
+  let assert Error(Nil) = scene.pick(scene, camera, vec2.Vec2(0.9, 0.9))
+}
+
+pub fn instances_can_be_moved_and_picked_test() {
+  let scene = scene.new()
+  let camera = looking(scene)
+  let mesh =
+    object.instanced_mesh(
+      geometry.box(1.0, 1.0, 1.0),
+      material.basic(material.basic_options()),
+      count: 3,
+    )
+  let place = fn(index, x) {
+    object.set_instance(
+      mesh,
+      index,
+      position: vec3.Vec3(x, 0.0, 0.0),
+      rotation: quaternion.identity,
+      scale: vec3.Vec3(1.0, 1.0, 1.0),
+    )
+  }
+  let _ = place(0, 20.0)
+  let _ = place(1, 30.0)
+  let _ = place(2, 40.0)
+  let _ = object.add_child(scene.to_object3d(scene), mesh)
+  let assert Error(Nil) = scene.pick(scene, camera, middle)
+
+  // Found where it is now, although the mesh was already measured.
+  let _ = place(1, 0.0)
+  let assert Ok(scene.Hit(instance: option.Some(1), ..)) =
+    scene.pick(scene, camera, middle)
+
+  // There is no fourth copy, and an ordinary mesh has none.
+  let _ = place(3, 0.0)
+  let _ =
+    object.set_instance(
+      cube(),
+      0,
+      position: vec3.Vec3(0.0, 0.0, 0.0),
+      rotation: quaternion.identity,
+      scale: vec3.Vec3(1.0, 1.0, 1.0),
+    )
+  object.dispose(mesh)
 }

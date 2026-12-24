@@ -95,7 +95,9 @@ pub fn perspective_from_object3d(object: Object3D) -> Result(Perspective, Nil) {
 }
 
 /// Safely downcasts an object to an orthographic camera.
-pub fn orthographic_from_object3d(object: Object3D) -> Result(Orthographic, Nil) {
+pub fn orthographic_from_object3d(
+  object: Object3D,
+) -> Result(Orthographic, Nil) {
   case is_orthographic_camera(object) {
     True -> Ok(coerce_to_orthographic_camera(object))
     False -> Error(Nil)
