@@ -629,3 +629,16 @@ export function setMaterialNeedsUpdate(material, needsUpdate) {
   material.needsUpdate = needsUpdate;
   return material;
 }
+
+/** @param {THREE.Material & Record<string, any>} material @param {string} key @param {(source: string) => string} vertex @param {(source: string) => string} fragment @returns {THREE.Material & Record<string, any>} */
+export function patchMaterialShader(material, key, vertex, fragment) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = vertex(shader.vertexShader);
+    shader.fragmentShader = fragment(shader.fragmentShader);
+  };
+  // Three.js would otherwise compare the source of the function above, which is
+  // the same for every patch.
+  material.customProgramCacheKey = () => key;
+  material.needsUpdate = true;
+  return material;
+}

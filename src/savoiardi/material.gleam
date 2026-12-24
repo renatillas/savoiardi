@@ -888,3 +888,38 @@ pub fn set_needs_update(material: Material, needs_update: Bool) -> Material
 /// Disposes a material.
 @external(javascript, "../savoiardi.ffi.mjs", "disposeMaterial")
 pub fn dispose(material: Material) -> Nil
+
+/// Changes the shaders Three.js writes for a material, just before they are
+/// compiled.
+///
+/// Both functions get the GLSL source and return what to use instead. It still
+/// has its `#include` lines, which make good places to add something. This one
+/// moves every corner to a coarse grid, like the first PlayStation:
+///
+/// ```gleam
+/// material.patch_shader(
+///   material,
+///   key: "wobble",
+///   vertex: string.replace(
+///     _,
+///     each: "#include <project_vertex>",
+///     with: "#include <project_vertex>
+///       vec2 grid = vec2(160.0, 120.0);
+///       gl_Position.xy =
+///         floor(gl_Position.xy / gl_Position.w * grid + 0.5)
+///         / grid * gl_Position.w;",
+///   ),
+///   fragment: fn(source) { source },
+/// )
+/// ```
+///
+/// Materials with the same `key` share their compiled shaders, so give every
+/// different change its own. A material keeps only its latest patch. The source
+/// can be different in another version of Three.js.
+@external(javascript, "./material.ffi.mjs", "patchMaterialShader")
+pub fn patch_shader(
+  material: Material,
+  key key: String,
+  vertex vertex: fn(String) -> String,
+  fragment fragment: fn(String) -> String,
+) -> Material
